@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes" />
+  <title>Retase - Counter & Stok</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link
+    href="https://cdn.jsdelivr.net/npm/daisyui@5/dist/full.min.css"
+    rel="stylesheet"
+    type="text/css"
+  />
+
+  <style>
+    *{
+      -webkit-tap-highlight-color:transparent;
+    }
+
+    .sheet{
+      animation:up .18s ease;
+    }
+
+    .fade-in{
+      animation:fade .15s ease;
+    }
+
+    @keyframes up{
+      from{
+        transform:translateY(100%);
+      }
+      to{
+        transform:translateY(0);
+      }
+    }
+
+    @keyframes fade{
+      from{
+        opacity:0;
+        transform:translateY(6px);
+      }
+      to{
+        opacity:1;
+        transform:translateY(0);
+      }
+    }
+
+    /* Perbaikan scroll di modal */
+    .modal-box {
+      max-height: 85vh;
+      overflow-y: auto;
+    }
+
+    /* Perbaikan tampilan tombol di mobile */
+    @media (max-width: 640px) {
+      .btn-circle {
+        box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      }
+    }
+
+    /* Animasi hapus item lebih halus */
+    .fade-out {
+      animation: fadeOut 0.2s ease forwards;
+    }
+
+    @keyframes fadeOut {
+      to {
+        opacity: 0;
+        transform: translateY(-10px);
+      }
+    }
+  </style>
+</head>
+
+<body class="bg-base-200 h-screen overflow-hidden">
+
+<div class="h-screen flex flex-col">
+
+  <!-- HEADER -->
+  <div class="bg-base-100 border-b border-base-300 p-4 sticky top-0 z-50 shadow-sm">
+
+    <div class="flex items-center justify-between">
+
+      <div>
+        <h1 class="text-2xl font-black tracking-tight">
+          Retase
+        </h1>
+
+        <p class="text-sm opacity-60">
+          Total Stok:
+          <span id="totalRetase" class="font-bold">0</span>
+        </p>
+      </div>
+
+      <div class="flex items-center gap-2">
+
+        <button
+          class="btn btn-square btn-sm"
+          onclick="toggleTheme()"
+          aria-label="Ganti tema"
+        >
+          <span id="themeIcon">🌙</span>
+        </button>
+
+        <button
+          class="btn btn-square btn-sm"
+          onclick="openMenu()"
+          aria-label="Menu"
+        >
+          ☰
+        </button>
+
+      </div>
+
+    </div>
+
+    <div class="flex gap-2 mt-4">
+
+      <button
+        class="btn btn-neutral flex-1 rounded-2xl"
+        onclick="openGroupModal()"
+      >
+        + Grup
+      </button>
+
+      <button
+        class="btn btn-primary flex-1 rounded-2xl"
+        onclick="openUnitModal()"
+      >
+        + Unit
+      </button>
+
+    </div>
+
+    <div class="relative mt-4">
+      <input
+        type="text"
+        id="searchInput"
+        placeholder="Cari unit..."
+        class="input input-bordered w-full rounded-2xl pl-10"
+        oninput="render()"
+      />
+      <span class="absolute left-3 top-1/2 -translate-y-1/2 opacity-50">🔍</span>
+    </div>
+
+  </div>
+
+  <!-- CONTENT -->
+  <div
+    class="flex-1 overflow-auto p-4 space-y-6"
+    id="content"
+  ></div>
+
+</div>
+
+<!-- FLOAT BUTTON -->
+<button
+  onclick="openUnitModal()"
+  class="btn btn-primary btn-circle fixed bottom-5 right-5 z-50 shadow-xl md:hidden text-2xl"
+  aria-label="Tambah unit"
+>
+  +
+</button>
+
+<!-- UNIT MODAL -->
+<dialog id="unitModal" class="modal modal-bottom sm:modal-middle">
+
+  <div class="modal-box rounded-t-3xl sm:rounded-3xl sheet p-5">
+
+    <h2 class="font-bold text-xl mb-4">
+      Tambah Unit
+    </h2>
+
+    <textarea
+      id="unitInput"
+      class="textarea textarea-bordered w-full h-32 rounded-2xl"
+      placeholder="Contoh:&#10;DT01, DT02, DT03&#10;atau pisah dengan koma/enter"
+    ></textarea>
+
+    <select
+      id="unitGroup"
+      class="select select-bordered w-full rounded-2xl mt-3"
+    ></select>
+
+    <div class="flex gap-2 mt-5">
+
+      <form method="dialog" class="flex-1">
+        <button class="btn w-full rounded-2xl" onclick="clearUnitInput()">
+          Batal
+        </button>
+      </form>
+
+      <button
+        class="btn btn-primary flex-1 rounded-2xl"
+        onclick="addUnits()"
+      >
+        Simpan
+      </button>
+
+    </div>
+
+  </div>
+
+</dialog>
+
+<!-- GROUP MODAL -->
+<dialog id="groupModal" class="modal modal-bottom sm:modal-middle">
+
+  <div class="modal-box rounded-t-3xl sm:rounded-3xl sheet p-5">
+
+    <h2 class="font-bold text-xl mb-4">
+      Tambah Grup
+    </h2>
+
+    <input
+      type="text"
+      id="groupName"
+      placeholder="Nama grup (contoh: Gudang A)"
+      class="input input-bordered w-full rounded-2xl"
+      autocomplete="off"
+    />
+
+    <div class="flex gap-2 mt-5">
+
+      <form method="dialog" class="flex-1">
+        <button class="btn w-full rounded-2xl">
+          Batal
+        </button>
+      </form>
+
+      <button
+        class="btn btn-primary flex-1 rounded-2xl"
+        onclick="addGroup()"
+      >
+        Simpan
+      </button>
+
+    </div>
+
+  </div>
+
+</dialog>
+
+<!-- DETAIL MODAL -->
+<dialog id="detailModal" class="modal modal-bottom">
+
+  <div class="modal-box rounded-t-3xl max-h-[85vh] sheet p-5">
+
+    <h2
+      id="detailTitle"
+      class="font-bold text-xl pr-8"
+    ></h2>
+
+    <div class="mt-4">
+      <label class="text-sm opacity-70 block mb-1">Pindah ke grup:</label>
+      <select
+        id="moveGroup"
+        class="select select-bordered w-full rounded-2xl"
+      ></select>
+    </div>
+
+    <div class="flex gap-2 mt-4">
+
+      <button
+        class="btn btn-error flex-1 rounded-2xl"
+        onclick="deleteUnit(activeUnit)"
+      >
+        Hapus Unit
+      </button>
+
+      <button
+        class="btn btn-primary flex-1 rounded-2xl"
+        onclick="saveMoveGroup()"
+      >
+        Pindahkan
+      </button>
+
+    </div>
+
+    <div class="divider text-xs opacity-50 my-4">Riwayat Perubahan</div>
+
+    <div
+      id="detailLogs"
+      class="space-y-3 max-h-[40vh] overflow-y-auto"
+    ></div>
+
+  </div>
+
+</dialog>
+
+<!-- MENU MODAL -->
+<dialog id="menuModal" class="modal modal-bottom">
+
+  <div class="modal-box rounded-t-3xl sheet p-5">
+
+    <h2 class="font-bold text-xl mb-4">
+      Menu
+    </h2>
+
+    <div class="grid grid-cols-2 gap-3">
+
+      <button
+        class="btn rounded-2xl"
+        onclick="exportJSON()"
+      >
+        📤 Export Data
+      </button>
+
+      <button
+        class="btn rounded-2xl"
+        onclick="document.getElementById('importFile').click()"
+      >
+        📥 Import Data
+      </button>
+
+      <button
+        class="btn btn-warning col-span-2 rounded-2xl"
+        onclick="resetAll()"
+      >
+        ⚠️ Reset Semua Data
+      </button>
+
+    </div>
+
+    <div class="text-center text-xs opacity-50 mt-5">
+      Data tersimpan otomatis
+    </div>
+
+  </div>
+
+</dialog>
+
+<input
+  type="file"
+  hidden
+  id="importFile"
+  accept=".json"
+  onchange="importJSON(event)"
+>
+
+<!-- TOAST -->
+<div
+  id="toastWrap"
+  class="toast toast-top toast-center z-[9999] pointer-events-none"
+></div>
+
+<script>
+// ==================== DATA & STORAGE ====================
+let data = JSON.parse(
+  localStorage.getItem("retase-app")
+) || {
+  groups:[],
+  units:[],
+  theme:"dark"
+};
+
+let activeUnit = null;
+
+// Set tema awal
+document.documentElement.setAttribute(
+  "data-theme",
+  data.theme || "dark"
+);
+
+// Update icon tema
+function updateThemeIcon() {
+  const icon = document.getElementById("themeIcon");
+  if (data.theme === "dark") {
+    icon.innerHTML = "☀️";
+  } else {
+    icon.innerHTML = "🌙";
+  }
+}
+updateThemeIcon();
+
+function save(){
+  localStorage.setItem(
+    "retase-app",
+    JSON.stringify(data)
+  );
+}
+
+function uid(){
+  return Date.now() +
+  Math.random().toString(36).substring(2, 10);
+}
+
+function toast(text, isError = false){
+
+  const wrap =
+    document.getElementById("toastWrap");
+
+  const el =
+    document.createElement("div");
+
+  el.className =
+    `alert shadow-lg fade-in ${isError ? 'alert-error' : 'alert-success'} rounded-2xl`;
+
+  el.innerHTML = `
+    <span>${isError ? '❌ ' : '✓ '}${text}</span>
+  `;
+
+  wrap.appendChild(el);
+
+  setTimeout(()=>{
+    el.style.opacity = "0";
+    setTimeout(() => el.remove(), 200);
+  },2000);
+
+}
+
+// ==================== THEME ====================
+function toggleTheme(){
+
+  data.theme =
+    data.theme === "dark"
+    ? "light"
+    : "dark";
+
+  document.documentElement.setAttribute(
+    "data-theme",
+    data.theme
+  );
+  
+  updateThemeIcon();
+  save();
+}
+
+// ==================== MODAL HANDLERS ====================
+function openUnitModal(){
+
+  const select =
+    document.getElementById("unitGroup");
+
+  select.innerHTML = `
+    <option value="">
+      Tanpa Grup
+    </option>
+  `;
+
+  data.groups.forEach(g=>{
+
+    select.innerHTML += `
+      <option value="${g.id}">
+        ${escapeHtml(g.name)}
+      </option>
+    `;
+
+  });
+
+  document.getElementById("unitInput").value = "";
+  unitModal.showModal();
+
+}
+
+function clearUnitInput() {
+  document.getElementById("unitInput").value = "";
+}
+
+function openGroupModal(){
+  document.getElementById("groupName").value = "";
+  groupModal.showModal();
+}
+
+function openMenu(){
+  menuModal.showModal();
+}
+
+// ==================== GROUP ====================
+function addGroup(){
+
+  const name =
+    document
+    .getElementById("groupName")
+    .value
+    .trim();
+
+  if(!name){
+    toast("Nama grup tidak boleh kosong", true);
+    return;
+  }
+
+  // Cek duplikat
+  if(data.groups.some(g => g.name.toLowerCase() === name.toLowerCase())) {
+    toast("Grup sudah ada", true);
+    return;
+  }
+
+  data.groups.push({
+    id:uid(),
+    name: name
+  });
+
+  save();
+  render();
+  document.getElementById("groupName").value="";
+  groupModal.close();
+  toast(`Grup "${name}" ditambahkan`);
+
+}
+
+// ==================== UNIT ====================
+function addUnits(){
+
+  const raw =
+    document
+    .getElementById("unitInput")
+    .value;
+
+  const groupId =
+    document
+    .getElementById("unitGroup")
+    .value;
+
+  const units = raw
+    .split(/[\n,;]+/)
+    .map(v=>v.trim())
+    .filter(Boolean);
+
+  if(units.length === 0){
+    toast("Masukkan minimal satu unit", true);
+    return;
+  }
+
+  let addedCount = 0;
+  units.forEach(name=>{
+    
+    // Cek duplikat nama di unit yang sudah ada (case-insensitive)
+    const exists = data.units.some(u => u.name.toLowerCase() === name.toLowerCase());
+    if(exists) {
+      toast(`"${name}" sudah ada, dilewati`, true);
+      return;
+    }
+    
+    data.units.unshift({
+      id:uid(),
+      name: name,
+      count:0,
+      groupId: groupId || "",
+      logs:[]
+    });
+    addedCount++;
+  });
+
+  if(addedCount > 0) {
+    save();
+    render();
+    toast(`${addedCount} unit ditambahkan`);
+  }
+  
+  document.getElementById("unitInput").value="";
+  unitModal.close();
+
+}
+
+function updateCount(id,type){
+
+  const unit =
+    data.units.find(v=>v.id===id);
+
+  if(!unit) return;
+
+  if(type==="-" && unit.count<=0){
+    toast(`${unit.name} sudah 0`, true);
+    return;
+  }
+
+  if(type==="+"){
+    unit.count++;
+  }else{
+    unit.count--;
+  }
+
+  unit.logs.unshift({
+    action: type === "+" ? "+1" : "-1",
+    total:unit.count,
+    time:new Date()
+      .toLocaleString("id-ID", {
+        hour12: false,
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      })
+  });
+
+  // Batasi log maksimal 50
+  if(unit.logs.length > 50) unit.logs.pop();
+
+  save();
+  render();
+
+}
+
+// ==================== DETAIL ====================
+function openDetail(id){
+
+  activeUnit = id;
+
+  const unit =
+    data.units.find(v=>v.id===id);
+
+  if(!unit) return;
+
+  document.getElementById(
+    "detailTitle"
+  ).innerHTML = `<span class="break-words">${escapeHtml(unit.name)}</span> <span class="text-primary text-2xl ml-2">${unit.count}</span>`;
+
+  const select =
+    document.getElementById("moveGroup");
+
+  select.innerHTML = `
+    <option value="">
+      Tanpa Grup
+    </option>
+  `;
+
+  data.groups.forEach(g=>{
+
+    select.innerHTML += `
+      <option
+        value="${g.id}"
+        ${unit.groupId===g.id
+          ? "selected"
+          : ""
+        }
+      >
+        ${escapeHtml(g.name)}
+      </option>
+    `;
+
+  });
+
+  const logs =
+    document.getElementById("detailLogs");
+
+  logs.innerHTML = "";
+
+  if(!unit.logs.length){
+
+    logs.innerHTML = `
+      <div class="alert alert-soft rounded-2xl">
+        <span>📋 Belum ada riwayat perubahan</span>
+      </div>
+    `;
+
+  } else {
+
+    unit.logs.forEach(log=>{
+      logs.innerHTML += `
+        <div class="bg-base-200 rounded-2xl p-4 fade-in border-l-4 ${log.action === '+1' ? 'border-success' : 'border-error'}">
+          <div class="flex justify-between items-center">
+            <div class="font-bold text-lg">
+              ${log.action === '+1' ? '➕' : '➖'} ${log.action}
+            </div>
+            <div class="text-2xl font-black">
+              ${log.total}
+            </div>
+          </div>
+          <div class="text-xs opacity-60 mt-2">
+            🕒 ${log.time}
+          </div>
+        </div>
+      `;
+    });
+  }
+
+  detailModal.showModal();
+
+}
+
+function saveMoveGroup(){
+
+  const unit =
+    data.units.find(v=>v.id===activeUnit);
+
+  if(!unit) return;
+
+  const newGroupId =
+    document
+    .getElementById("moveGroup")
+    .value;
+
+  const oldGroup = unit.groupId;
+  unit.groupId = newGroupId;
+  
+  save();
+  render();
+  detailModal.close();
+  
+  const groupName = newGroupId === "" ? "Tanpa Grup" : (data.groups.find(g=>g.id===newGroupId)?.name || "grup");
+  toast(`${unit.name} dipindah ke ${groupName}`);
+
+}
+
+function deleteUnit(id){
+
+  if(!confirm("⚠️ Yakin ingin menghapus unit ini?\nData riwayat akan hilang permanen.")) return;
+
+  const unit = data.units.find(v=>v.id===id);
+  const unitName = unit ? unit.name : "Unit";
+  
+  data.units =
+    data.units.filter(v=>v.id!==id);
+
+  save();
+  render();
+  detailModal.close();
+  toast(`${unitName} dihapus`);
+
+}
+
+// ==================== IMPORT EXPORT ====================
+function exportJSON(){
+
+  const exportData = {
+    groups: data.groups,
+    units: data.units.map(u => ({
+      ...u,
+      logs: u.logs.slice(0, 100) // ekspor 100 log terakhir
+    })),
+    theme: data.theme,
+    version: "1.0",
+    exportDate: new Date().toISOString()
+  };
+
+  const blob = new Blob(
+    [JSON.stringify(exportData,null,2)],
+    {type:"application/json"}
+  );
+
+  const a =
+    document.createElement("a");
+
+  a.href =
+    URL.createObjectURL(blob);
+
+  a.download =
+    `retase-data-${new Date().toISOString().slice(0,19).replace(/:/g, '-')}.json`;
+
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast("Data berhasil diekspor");
+
+}
+
+function importJSON(e){
+
+  const file = e.target.files[0];
+
+  if(!file) return;
+
+  const reader = new FileReader();
+
+  reader.onload = ev => {
+
+    try{
+      const imported = JSON.parse(ev.target.result);
+      
+      // Validasi struktur
+      if(!imported.units || !Array.isArray(imported.units)) {
+        throw new Error("Format tidak valid");
+      }
+      
+      // Backup theme lama
+      const currentTheme = data.theme;
+      
+      data = {
+        groups: imported.groups || [],
+        units: imported.units || [],
+        theme: imported.theme || currentTheme
+      };
+      
+      // Bersihkan data yang mungkin korup
+      data.units = data.units.filter(u => u.id && typeof u.name === 'string');
+      data.groups = data.groups.filter(g => g.id && typeof g.name === 'string');
+      
+      // Assign ulang tema
+      document.documentElement.setAttribute("data-theme", data.theme);
+      updateThemeIcon();
+      
+      save();
+      render();
+      toast(`Import berhasil: ${data.units.length} unit, ${data.groups.length} grup`);
+      
+    } catch(err){
+      console.error(err);
+      alert("❌ File tidak valid atau rusak");
+      toast("Gagal import", true);
+    }
+    
+    // Reset input file
+    e.target.value = "";
+    
+  };
+
+  reader.readAsText(file);
+
+}
+
+// ==================== RESET ====================
+function resetAll(){
+
+  if(!confirm("⚠️ PERINGATAN!⚠️\n\nSemua data grup, unit, dan riwayat akan dihapus permanen.\n\nTindakan ini TIDAK BISA DIBATALKAN.\n\nYakin untuk reset?")){
+    return;
+  }
+
+  data = {
+    groups:[],
+    units:[],
+    theme: data.theme // pertahankan tema
+  };
+
+  save();
+  render();
+  menuModal.close();
+  toast("Semua data telah direset");
+
+}
+
+// ==================== RENDER ====================
+function escapeHtml(str) {
+  if(!str) return "";
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function filteredUnits(){
+
+  const search =
+    document
+    .getElementById("searchInput")
+    .value
+    .toLowerCase()
+    .trim();
+
+  if(!search) return [...data.units];
+  
+  return data.units.filter(v=>
+    v.name
+    .toLowerCase()
+    .includes(search)
+  );
+
+}
+
+function renderGroup(title,units){
+
+  if(!units.length) return "";
+
+  return `
+    <div class="animate-fadeIn" style="animation: fade .2s ease">
+      <div class="flex items-baseline justify-between mb-3 px-1">
+        <div class="text-xs uppercase font-semibold opacity-60 tracking-wider">
+          ${escapeHtml(title)}
+        </div>
+        <div class="text-xs opacity-40">
+          ${units.length} item
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        ${units.map(item=>`
+          <div
+            class="bg-base-100 rounded-2xl p-4 flex items-center gap-3 shadow-sm hover:shadow transition-all fade-in"
+          >
+            <div class="flex-1 min-w-0">
+              <div class="font-bold text-base md:text-lg truncate">
+                ${escapeHtml(item.name)}
+              </div>
+              <div class="text-xs opacity-50 mt-0.5">
+                📝 ${item.logs.length} riwayat
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1 md:gap-2">
+              <button
+                class="btn btn-sm btn-square rounded-xl"
+                onclick="updateCount('${item.id}','-')"
+                aria-label="Kurangi"
+              >
+                -
+              </button>
+
+              <div class="text-2xl md:text-3xl font-black w-10 md:w-12 text-center tabular-nums">
+                ${item.count}
+              </div>
+
+              <button
+                class="btn btn-sm btn-primary btn-square rounded-xl"
+                onclick="updateCount('${item.id}','+')"
+                aria-label="Tambah"
+              >
+                +
+              </button>
+            </div>
+
+            <button
+              class="btn btn-sm btn-square rounded-xl"
+              onclick="openDetail('${item.id}')"
+              aria-label="Detail"
+            >
+              ⋮
+            </button>
+          </div>
+        `).join("")}
+      </div>
+    </div>
+  `;
+
+}
+
+function render(){
+
+  const content =
+    document.getElementById("content");
+
+  const units =
+    filteredUnits();
+
+  const totalStock = data.units.reduce(
+    (a,b)=>a+b.count,
+    0
+  );
+  
+  document.getElementById(
+    "totalRetase"
+  ).innerText = totalStock.toLocaleString();
+
+  if(!units.length && data.units.length === 0){
+
+    content.innerHTML = `
+      <div class="h-full flex items-center justify-center text-center px-4">
+
+        <div class="animate-fadeIn">
+          <div class="text-7xl mb-4">
+            📦
+          </div>
+          <h2 class="text-2xl font-bold">
+            Belum ada unit
+          </h2>
+          <p class="opacity-60 mt-2">
+            Klik tombol + di bawah untuk mulai
+          </p>
+        </div>
+
+      </div>
+    `;
+    return;
+  }
+  
+  if(!units.length && data.units.length > 0){
+    content.innerHTML = `
+      <div class="h-full flex items-center justify-center text-center">
+        <div>
+          <div class="text-5xl mb-3">🔍</div>
+          <div class="font-semibold">Tidak ditemukan</div>
+          <p class="text-sm opacity-60 mt-1">Coba kata kunci lain</p>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  let html = "";
+
+  // Tampilkan grup yang memiliki unit
+  data.groups.forEach(group=>{
+    const groupUnits =
+      units.filter(
+        v=>v.groupId===group.id
+      );
+    html += renderGroup(
+      group.name,
+      groupUnits
+    );
+  });
+
+  const ungrouped =
+    units.filter(v=>!v.groupId);
+
+  html += renderGroup(
+    "📁 Tanpa Grup",
+    ungrouped
+  );
+
+  content.innerHTML = html;
+
+}
+
+// Inisialisasi awal
+render();
+
+// Auto close modal jika klik backdrop
+document.querySelectorAll('.modal').forEach(modal => {
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) {
+      modal.close();
+    }
+  });
+});
+
+// Handle tombol escape untuk menutup modal dengan bersih
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    detailModal.close();
+    menuModal.close();
+    unitModal.close();
+    groupModal.close();
+  }
+});
+</script>
+</body>
+</html>
